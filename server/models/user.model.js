@@ -62,6 +62,12 @@ const UserSchema = new Schema(
       type: String,
       select: false,
     },
+    balance:{
+      type:Number,
+      default:0,
+      select:false
+    },
+    
   },
   {
     timestamps: true,

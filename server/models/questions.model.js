@@ -16,9 +16,11 @@ const QuestionSchema = new Schema({
     },
     correctOption:{
         type:String,
+        select:false
     },
     explanation:{
         type:String,
+        select:false
     },
     marks:{
         type:Number,
@@ -30,3 +32,6 @@ const QuestionSchema = new Schema({
     },
 })
 
+const Question = mongoose.model("Question", QuestionSchema);
+
+export default Question;

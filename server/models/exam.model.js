@@ -63,3 +63,7 @@ const ExamSchema = new Schema(
     timestamps: true,
   }
 );
+
+const Exam = mongoose.model("Exam", ExamSchema);
+
+export default Exam;
