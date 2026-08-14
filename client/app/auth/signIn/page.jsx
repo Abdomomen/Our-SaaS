@@ -1,6 +1,6 @@
-import LoginPage from '../components/pages/LoginPage';
+import LoginPage from '../../components/pages/LoginPage';
 
-export default function Home() {
+export default function SignIn() {
   return (
     <div className='flex mx-auto flex-col flex-1'>
       <LoginPage />
