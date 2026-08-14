@@ -1,0 +1,229 @@
+================================================================================
+  EduSaaS — API Documentation
+  Base URL : http://localhost:5000/api/v1
+  Updated  : August 14, 2026
+================================================================================
+
+NOTES FOR FRONTEND:
+ • All tokens are stored in HttpOnly cookies — you NEVER handle them manually.
+ • Always send requests with { credentials: "include" } (fetch) or
+   { withCredentials: true } (axios) so cookies are attached automatically.
+ • Every response follows this shape:
+     Success → { success: true,  user?: {...}, message?: "..." }
+     Error   → { success: false, status: "fail"|"error", message: "..." }
+ • On a 401 from any protected route → call POST /auth/refresh silently,
+   then retry the original request once. If refresh also 401s → redirect to login.
+
+================================================================================
+  MODULE: AUTH
+  Prefix : /api/v1/auth
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+1. REGISTER
+────────────────────────────────────────────────────────────────────────────────
+POST /api/v1/auth/register
+
+Description:
+  Creates a new student account. Account starts as inactive (isVerified: false).
+  The admin must approve it before the student can log in.
+  No cookies are set — the user cannot be logged in at this stage.
+
+Rate Limit: 10 requests / 15 min per IP
+
+Request Body (JSON):
+  {
+    "name"         : string   required  — full name
+    "email"        : string   required  — must be unique, lowercased
+    "password"     : string   required  — min 8 chars (enforce on frontend)
+    "government"   : string   required  — Egyptian governorate name
+    "grade"        : number   required  — 1 | 2 | 3  (school year)
+    "parentNumber" : string   required  — parent phone number
+    "userNumber"   : string   required  — student phone number
+  }
+
+Success Response — 201 Created:
+  {
+    "success" : true,
+    "message" : "Account created successfully. Your account is under review — the admin will approve it shortly."
+  }
+
+Error Responses:
+  409 Conflict       → { message: "email already exists" }
+                        (email is taken)
+  400 Bad Request    → { message: "..." }
+                        (missing or invalid field — Zod validation)
+  429 Too Many Req.  → { message: "Too many requests from this IP, please try again later" }
+
+Frontend Behavior:
+  → Show success screen: "Your account is under review. We'll notify you once approved."
+  → Do NOT redirect to dashboard — user is not logged in.
+
+────────────────────────────────────────────────────────────────────────────────
+2. LOGIN
+────────────────────────────────────────────────────────────────────────────────
+POST /api/v1/auth/login
+
+Description:
+  Authenticates a user. Sets two HttpOnly cookies on success:
+    • token        — access token, expires in 1 hour
+    • refreshToken — refresh token, expires in 7 days
+  Returns the user object in the body (no tokens in body).
+
+Rate Limit: 10 requests / 15 min per IP
+
+Request Body (JSON):
+  {
+    "email"    : string   required
+    "password" : string   required
+  }
+
+Success Response — 200 OK:
+  {
+    "success" : true,
+    "user"    : {
+      "id"           : string   — MongoDB ObjectId
+      "name"         : string
+      "email"        : string
+      "role"         : "student" | "teacher" | "admin"
+      "grade"        : number   — 1 | 2 | 3
+      "government"   : string
+      "parentNumber" : string
+      "userNumber"   : string
+      "isVerified"   : boolean
+    }
+  }
+
+  Cookies set automatically (HttpOnly — JS cannot read these):
+    token        → maxAge: 1 hour
+    refreshToken → maxAge: 7 days
+
+Error Responses:
+  401 Unauthorized → { message: "Invalid email or password" }
+                      (wrong email OR wrong password — intentionally same message)
+  403 Forbidden    → { message: "Your account is pending admin approval. You will be notified once approved." }
+                      (account exists but not yet approved by admin)
+  403 Forbidden    → { message: "Your account has been suspended. Contact support." }
+                      (account has been blocked by admin)
+  429 Too Many Req.→ { message: "Too many requests from this IP, please try again later" }
+
+Frontend Behavior:
+  → On success: store user object in state/context, redirect based on role:
+      role === "student" → /dashboard
+      role === "teacher" → /teacher/dashboard
+      role === "admin"   → /admin
+  → On 403 "pending approval": show info banner, don't redirect.
+  → On 403 "suspended": show error, don't redirect.
+
+────────────────────────────────────────────────────────────────────────────────
+3. REFRESH TOKEN
+────────────────────────────────────────────────────────────────────────────────
+POST /api/v1/auth/refresh
+
+Description:
+  Silently rotates the access token using the refresh token from cookies.
+  Both old tokens are invalidated. Two new cookies are issued.
+  Call this automatically when any protected route returns 401.
+
+No Rate Limit (only valid refresh tokens succeed)
+
+Request Body: none — refresh token is read from cookie automatically.
+
+Success Response — 200 OK:
+  {
+    "success" : true,
+    "user"    : { ...same shape as login user object... }
+  }
+
+  Cookies rotated automatically:
+    token        → new access token,  maxAge: 1 hour
+    refreshToken → new refresh token, maxAge: 7 days
+
+Error Responses:
+  401 Unauthorized → { message: "Invalid refresh token" }
+                      (token not in DB, already used, or doesn't exist)
+  401 Unauthorized → { message: "Token has expired" }
+                      (refresh token JWT has expired — user must log in again)
+
+Frontend Behavior:
+  → Call silently in background — user should not notice.
+  → On success: update user state with new user object from response.
+  → On 401: clear local user state → redirect to /login.
+
+────────────────────────────────────────────────────────────────────────────────
+4. LOGOUT
+────────────────────────────────────────────────────────────────────────────────
+POST /api/v1/auth/logout
+
+Description:
+  Invalidates the refresh token in the database and clears both auth cookies.
+  Always call this when the user clicks "Log out" — even if you think the
+  session is already expired.
+
+No Rate Limit
+
+Request Body: none — refresh token is read from cookie automatically.
+
+Success Response — 200 OK:
+  {
+    "success" : true,
+    "message" : "Logged out successfully."
+  }
+
+  Cookies cleared:
+    token
+    refreshToken
+
+Error Responses:
+  401 Unauthorized → { message: "Invalid refresh token" }
+                      (cookie missing or already cleared — treat as logged out anyway)
+
+Frontend Behavior:
+  → On success OR on 401: clear local user state → redirect to /login.
+  → Never block logout on a failed response — always clear local state.
+
+================================================================================
+  COOKIE REFERENCE
+================================================================================
+
+  Name         │ token
+  Value        │ JWT access token (opaque to JS — HttpOnly)
+  maxAge       │ 1 hour
+  Scope        │ All routes
+
+  Name         │ refreshToken
+  Value        │ JWT refresh token (opaque to JS — HttpOnly)
+  maxAge       │ 7 days
+  Scope        │ /api/v1/auth/refresh only (sameSite: strict)
+
+  Both cookies are:
+    httpOnly : true  — JS cannot access via document.cookie (XSS safe)
+    secure   : true  — only sent over HTTPS (use http in dev if needed — ask backend)
+    sameSite : strict — not sent on cross-site navigations (CSRF safe)
+
+================================================================================
+  HOW TO MAKE AN AUTHENTICATED REQUEST (Next.js)
+================================================================================
+
+  // fetch
+  const res = await fetch("http://localhost:5000/api/v1/courses", {
+    credentials: "include",   // ← THIS IS REQUIRED for cookies to be sent
+  });
+
+  // axios (set once globally)
+  axios.defaults.withCredentials = true;
+
+  // If a request returns 401:
+  //   1. Call POST /api/v1/auth/refresh  (with credentials: "include")
+  //   2. If refresh succeeds → retry original request
+  //   3. If refresh also 401 → redirect to /login
+
+================================================================================
+  PENDING ENDPOINTS (not yet implemented)
+================================================================================
+
+  POST   /api/v1/auth/forgot-password     — send reset link to email
+  POST   /api/v1/auth/reset-password      — set new password via reset token
+  GET    /api/v1/auth/me                  — get current user from token
+
+================================================================================
