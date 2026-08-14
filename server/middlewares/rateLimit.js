@@ -15,3 +15,6 @@ export const generalLimiter = rateLimit({
     standardHeaders: 'draft-7',
     legacyHeaders: false,
 });
+
+
+export {authLimiter,generalLimiter}
