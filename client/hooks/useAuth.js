@@ -1,28 +1,81 @@
-import { loginUser, registerUser } from '../services/auth.services';
+'use client';
+
 import { useState } from 'react';
+import {
+  loginUser,
+  registerUser,
+  refresh,
+  logout,
+} from '@/services/auth.services';
+import { useAuthStore } from '../store/authStore';
 
-export const useAuth = (requestType) => {
-  const [loading, setLoaidng] = useState(null);
+export const useAuth = () => {
+  const { user, setUser, clearUser } = useAuthStore();
   const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const sendData = async (data) => {
+  const handleLogin = async (data) => {
     try {
-      setLoaidng(true);
-      setError(false);
+      setLoading(true);
+      setError(null);
 
-      if (requestType === 'register') {
-        return await registerUser(data);
-      }
+      const response = await loginUser(data);
 
-      if (requestType === 'login') {
-        return await loginUser(data);
-      }
+      setUser(response.user);
+
+      return response;
     } catch (err) {
-      setLoaidng(false);
-      setError(err);
-      console.log(error);
+      setError(err.response?.data?.message || 'حدث خطأ');
+      throw err;
+    } finally {
+      setLoading(false);
     }
   };
 
-  return { sendData, error, loading };
+  const handleRegister = async (data) => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const response = await registerUser(data);
+
+      return response;
+    } catch (err) {
+      setError(err.response?.data?.message || 'حدث خطأ');
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRefresh = async () => {
+    try {
+      const response = await refresh();
+
+      clearUser();
+
+      return response;
+    } catch (err) {
+      setUser(null);
+      throw err;
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } finally {
+      clearUser();
+    }
+  };
+
+  return {
+    user,
+    error,
+    loading,
+    login: handleLogin,
+    register: handleRegister,
+    refresh: handleRefresh,
+    logout: handleLogout,
+  };
 };

@@ -1,154 +1,68 @@
 'use client';
 
 import { useState } from 'react';
-import { CustomPhoneInput } from '../ui/CustomPhoneInput';
-import { SelectSlider } from '../ui/SelectSlider';
 import { TextInput } from '../ui/TextInput';
-import { governorates } from '../../constants/governorates';
-import { grades } from '../../constants/grades';
 import { useRouter } from 'next/navigation';
-import { v4 as uuidV4 } from 'uuid';
 import { useAuth } from '../../../hooks/useAuth';
 
-const ar_words = {
-  phone: 'رقم الطالب',
-  password: 'كلمة المرور',
-  login: 'انشاء حساب',
-  name: 'اسم الطالب',
-  grade: 'انت في الصف',
-  government: 'محافظة',
-  parentNumber: 'رقم ولي الأمر',
-  email: 'البريد الألكتروني',
-};
-
 export default function LoginPage() {
-  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [parentPhone, setParentPhone] = useState('');
-  const [grade, setGrade] = useState('');
-  const [government, setGovernment] = useState('');
   const [password, setPassword] = useState('');
 
-  const { sendData: registerData, error } = useAuth('register');
+  const router = useRouter();
 
-  const handleSubmitData = async (e) => {
+  const { login } = useAuth();
+
+  const handleLoginBtn = async (e) => {
     e.preventDefault();
 
-    const userNumber = `+20${phone}`;
-    const parentNumber = `+20${parentPhone}`;
-
-    await registerData({
-      name,
-      userNumber,
-      parentPhone,
-      government,
-      grade: Number(grade),
+    await login({
       email,
       password,
     });
   };
 
-  const router = useRouter();
-
-  const handleLoginBtn = () => router.push('/auth/login');
-
   return (
     <form
-      onSubmit={handleSubmitData}
       className='mt-10 mb-10 flex min-h-screen w-full max-w-md flex-col items-center gap-8 px-4 text-center sm:w-600 md:w-700 lg:w-900'
       dir='rtl'
+      onSubmit={handleLoginBtn}
     >
-      <h1 className='text-4xl font-bold'>{ar_words.login}</h1>
+      <h1 className='text-4xl font-bold'>تسجيل الدخول</h1>
 
       <div className='flex w-full flex-col items-center gap-2'>
         <label className='w-full text-right text-xl font-semibold'>
-          {ar_words.name}
+          البريد الإلكتروني
         </label>
 
-        <TextInput
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder='اسم الطالب'
-        />
-      </div>
-
-      <div className='flex w-full flex-col items-center gap-2'>
-        <label className='w-full text-right text-xl font-semibold'>
-          {ar_words.parentNumber}
-        </label>
-
-        <CustomPhoneInput
-          value={parentPhone}
-          onChange={(e) => setParentPhone(e.target.value)}
-        />
-      </div>
-
-      <div className='flex w-full flex-col items-center gap-2'>
-        <label className='w-full text-right text-xl font-semibold'>
-          {ar_words.phone}
-        </label>
-
-        <CustomPhoneInput
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        />
-      </div>
-
-      <div className='flex w-full flex-col items-center gap-2'>
-        <label className='w-full text-right text-xl font-semibold'>
-          {ar_words.government}
-        </label>
-
-        <SelectSlider
-          data={governorates}
-          value={government}
-          setValue={setGovernment}
-          placeholder='اختر المحافظه'
-        />
-      </div>
-
-      <div className='flex w-full flex-col items-center gap-2'>
-        <label className='w-full text-right text-xl font-semibold'>
-          {ar_words.grade}
-        </label>
-
-        <SelectSlider
-          placeholder='اختر الصف'
-          data={grades}
-          value={grade}
-          setValue={setGrade}
-        />
-      </div>
-      <div className='flex w-full flex-col items-center gap-2'>
-        <label className='w-full text-right text-xl font-semibold'>
-          {ar_words.email}
-        </label>
         <TextInput
           type='email'
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder={ar_words.email}
+          placeholder='البريد الإلكتروني'
         />
       </div>
+
       <div className='flex w-full flex-col items-center gap-2'>
         <label className='w-full text-right text-xl font-semibold'>
-          {ar_words.password}
+          كلمة المرور
         </label>
+
         <TextInput
           type='password'
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder={ar_words.password}
+          placeholder='كلمة المرور'
         />
       </div>
+
       <button
-        className='text-blue-600 font-bold text-sm'
-        onClick={handleLoginBtn}
         type='button'
+        className='self-start text-sm font-bold text-blue-600'
       >
-        لديك حساب بالفعل؟
+        نسيت كلمة المرور؟
       </button>
+
       <button
         type='submit'
         className='
@@ -162,8 +76,20 @@ export default function LoginPage() {
           hover:bg-blue-700
         '
       >
-        إرسال البيانات
+        تسجيل الدخول
       </button>
+
+      <div className='flex w-full flex-row justify-between'>
+        <p>ليس لديك حساب ؟</p>
+
+        <button
+          type='button'
+          className='font-semibold text-blue-600'
+          onClick={() => router.push('/auth/register')}
+        >
+          إنشاء حساب
+        </button>
+      </div>
     </form>
   );
 }

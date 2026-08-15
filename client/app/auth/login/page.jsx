@@ -1,7 +1,9 @@
+import LoginPage from '../../components/pages/LoginPage';
+
 export default function LogIn() {
   return (
-    <div>
-      <h2>Hello Sign In</h2>
+    <div className='flex mx-auto flex-col flex-1'>
+      <LoginPage />
     </div>
   );
 }

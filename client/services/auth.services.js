@@ -11,3 +11,15 @@ export const loginUser = async (data) => {
 
   return response.data;
 };
+
+export const refresh = async () => {
+  const response = await api.post('/auth/refresh', {});
+
+  return response.data;
+};
+
+export const logout = async () => {
+  const response = await api.post('/auth/logout', {});
+
+  return response.data;
+};
