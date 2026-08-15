@@ -6,7 +6,9 @@ import { SelectSlider } from '../ui/SelectSlider';
 import { TextInput } from '../ui/TextInput';
 import { governorates } from '../../constants/governorates';
 import { grades } from '../../constants/grades';
-import { redirect } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { v4 as uuidV4 } from 'uuid';
+import { useAuth } from '../../../hooks/useAuth';
 
 const ar_words = {
   phone: 'رقم الطالب',
@@ -16,44 +18,51 @@ const ar_words = {
   grade: 'انت في الصف',
   government: 'محافظة',
   parentNumber: 'رقم ولي الأمر',
+  email: 'البريد الألكتروني',
 };
 
 export default function LoginPage() {
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [parentPhone, setParentPhone] = useState('');
   const [grade, setGrade] = useState('');
   const [government, setGovernment] = useState('');
   const [password, setPassword] = useState('');
 
-  const handleSubmitData = (e) => {
+  const { sendData: registerData, error } = useAuth('register');
+
+  const handleSubmitData = async (e) => {
     e.preventDefault();
 
-    const fullPhone = `+20${phone}`;
-    const fullParentPhone = `+20${parentPhone}`;
+    const userNumber = `+20${phone}`;
+    const parentNumber = `+20${parentPhone}`;
 
-    console.log({
+    await registerData({
       name,
-      phone: fullPhone,
-      parentPhone: fullParentPhone,
+      userNumber,
+      parentPhone,
       government,
-      grade,
+      grade: Number(grade),
+      email,
       password,
     });
   };
 
-  const handleLoginBtn = () => redirect('/auth/login');
+  const router = useRouter();
+
+  const handleLoginBtn = () => router.push('/auth/login');
 
   return (
     <form
       onSubmit={handleSubmitData}
-      className='mb-40 mt-10 flex h-180 w-100 max-w-md flex-col items-center gap-8 text-center'
+      className='mt-10 mb-10 flex min-h-screen w-full max-w-md flex-col items-center gap-8 px-4 text-center sm:w-600 md:w-700 lg:w-900'
       dir='rtl'
     >
       <h1 className='text-4xl font-bold'>{ar_words.login}</h1>
 
       <div className='flex w-full flex-col items-center gap-2'>
-        <label className='w-[80%] text-right text-xl font-semibold'>
+        <label className='w-full text-right text-xl font-semibold'>
           {ar_words.name}
         </label>
 
@@ -65,7 +74,7 @@ export default function LoginPage() {
       </div>
 
       <div className='flex w-full flex-col items-center gap-2'>
-        <label className='w-[80%] text-right text-xl font-semibold'>
+        <label className='w-full text-right text-xl font-semibold'>
           {ar_words.parentNumber}
         </label>
 
@@ -76,7 +85,7 @@ export default function LoginPage() {
       </div>
 
       <div className='flex w-full flex-col items-center gap-2'>
-        <label className='w-[80%] text-right text-xl font-semibold'>
+        <label className='w-full text-right text-xl font-semibold'>
           {ar_words.phone}
         </label>
 
@@ -87,7 +96,7 @@ export default function LoginPage() {
       </div>
 
       <div className='flex w-full flex-col items-center gap-2'>
-        <label className='w-[80%] text-right text-xl font-semibold'>
+        <label className='w-full text-right text-xl font-semibold'>
           {ar_words.government}
         </label>
 
@@ -100,7 +109,7 @@ export default function LoginPage() {
       </div>
 
       <div className='flex w-full flex-col items-center gap-2'>
-        <label className='w-[80%] text-right text-xl font-semibold'>
+        <label className='w-full text-right text-xl font-semibold'>
           {ar_words.grade}
         </label>
 
@@ -112,7 +121,18 @@ export default function LoginPage() {
         />
       </div>
       <div className='flex w-full flex-col items-center gap-2'>
-        <label className='w-[80%] text-right text-xl font-semibold'>
+        <label className='w-full text-right text-xl font-semibold'>
+          {ar_words.email}
+        </label>
+        <TextInput
+          type='email'
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={ar_words.email}
+        />
+      </div>
+      <div className='flex w-full flex-col items-center gap-2'>
+        <label className='w-full text-right text-xl font-semibold'>
           {ar_words.password}
         </label>
         <TextInput
@@ -125,13 +145,14 @@ export default function LoginPage() {
       <button
         className='text-blue-600 font-bold text-sm'
         onClick={handleLoginBtn}
+        type='button'
       >
         لديك حساب بالفعل؟
       </button>
       <button
         type='submit'
         className='
-          w-[80%]
+          w-full
           cursor-pointer
           rounded-xl
           bg-blue-600

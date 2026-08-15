@@ -9,7 +9,7 @@ export const TextInput = ({ value, onChange, placeholder, type = 'text' }) => {
   const isPassword = type === 'password';
 
   return (
-    <div className='relative w-[80%]'>
+    <div className='relative w-full'>
       <input
         type={isPassword && showPassword ? 'text' : type}
         value={value}
@@ -34,14 +34,19 @@ export const TextInput = ({ value, onChange, placeholder, type = 'text' }) => {
       {isPassword && (
         <button
           type='button'
-          onClick={() => setShowPassword((prev) => !prev)}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            setShowPassword((prev) => !prev);
+          }}
           className='
-            absolute left-3 top-1/2
-            -translate-y-1/2
-            text-gray-400
-            transition
-            hover:text-gray-700
-          '
+    absolute left-3 top-1/2
+    -translate-y-1/2
+    z-10
+    touch-manipulation
+    text-gray-400
+    transition
+    hover:text-gray-700
+  '
           aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
         >
           {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}

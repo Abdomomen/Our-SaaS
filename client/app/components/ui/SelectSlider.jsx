@@ -29,19 +29,23 @@ export const SelectSlider = ({ data, value, setValue, placeholder }) => {
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handleClickOutside);
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handleClickOutside);
     };
   }, []);
 
   return (
-    <div ref={selectRef} className='relative w-[80%]' dir='rtl'>
+    <div
+      ref={selectRef}
+      className={`relative z-0 w-full max-w-md ${open ? 'z-50' : ''}`}
+      dir='rtl'
+    >
       {/* Select Button */}
       <button
         type='button'
-        onClick={() => setOpen((prev) => !prev)}
+        onPointerDown={() => setOpen((prev) => !prev)}
         className='
           flex h-12 w-full items-center justify-between
           rounded-xl border border-gray-300
@@ -78,20 +82,20 @@ export const SelectSlider = ({ data, value, setValue, placeholder }) => {
       {open && (
         <div
           className='
-            absolute z-99 mt-2 w-full
-            overflow-hidden
-            rounded-xl
-            border border-gray-200
-            bg-white
-            p-1
-            shadow-lg
-          '
+    absolute left-0 top-full z-[9999] mt-2 w-full
+    overflow-hidden
+    rounded-xl
+    border border-gray-200
+    bg-white
+    p-1
+    shadow-lg
+  '
         >
           {data.map((item) => (
             <button
               type='button'
               key={item.id}
-              onClick={() => {
+              onPointerDown={() => {
                 setValue(item.id);
                 setOpen(false);
               }}

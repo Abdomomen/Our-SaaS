@@ -8,7 +8,7 @@ export const CustomPhoneInput = ({
   return (
     <div
       className='
-        flex h-12 w-[80%] items-center
+        flex h-12 w-full items-center
         overflow-hidden
         rounded-xl
         border border-gray-300
