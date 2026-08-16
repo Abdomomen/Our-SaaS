@@ -22,7 +22,7 @@ export default function AuthProvider({ children }) {
     };
 
     checkAuth();
-  }, []);
+  }, [setUser, clearUser]);
 
   if (loading) {
     return <div>Loading...</div>;

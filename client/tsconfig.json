@@ -33,7 +33,16 @@
     "**/*.ts",
     "**/*.tsx",
     "app/[account]/login/page.jsx",
-    "app/middleware.js"
+    "app/middleware.js",
+    "components/site-header.jsx",
+    "components/section-cards.jsx",
+    "components/nav-user.jsx",
+    "components/nav-secondary.jsx",
+    "components/nav-main.jsx",
+    "components/nav-documents.jsx",
+    "components/data-table.jsx",
+    "components/chart-area-interactive.jsx",
+    "components/app-sidebar.تsx"
   ],
 
   "exclude": ["node_modules"]
